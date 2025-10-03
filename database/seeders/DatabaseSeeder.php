@@ -2,8 +2,9 @@
 
 namespace Database\Seeders;
 
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
@@ -12,11 +13,18 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // \App\Models\User::factory(10)->create();
-
-        // \App\Models\User::factory()->create([
-        //     'name' => 'Test User',
-        //     'email' => 'test@example.com',
-        // ]);
+        DB::beginTransaction();
+        Artisan::call('db:seed --class=CreateRoleSeeder');
+        //Artisan::call('db:seed --class=CreateAdminUserSeeder');
+        Artisan::call('db:seed --class=InternetServiceSeeder');
+        Artisan::call('db:seed --class=CreatePppTypeSeeder');
+        Artisan::call('db:seed --class=PaketProfileSeeder');
+        Artisan::call('db:seed --class=WhatsappGatewayGeneralTableSeeder');
+        Artisan::call('db:seed --class=WebsystemTableSeeder');
+        Artisan::call('db:seed --class=WhatsappNotificationMessageTableSeeder');
+        Artisan::call('db:seed --class=WhatsappBootMessageTableSeeder');
+        Artisan::call('db:seed --class=PaymentGatewaySeeder');
+        Artisan::call('db:seed --class=CreateAcsSeeder');
+        DB::commit();
     }
 }

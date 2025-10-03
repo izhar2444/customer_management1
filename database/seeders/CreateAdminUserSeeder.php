@@ -2,11 +2,11 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
 use App\Models\User;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
+use App\Models\UserAddress;
+use Illuminate\Support\Str;
+use Illuminate\Database\Seeder;
+use App\Models\Admins\UserAdmin;
 
 class CreateAdminUserSeeder extends Seeder
 {
@@ -16,14 +16,17 @@ class CreateAdminUserSeeder extends Seeder
     public function run(): void
     {
         $user = User::create([
-            'name' => 'Administrator',
+            'first_name' => 'Administrator',
+            'username' => 'admin-'.str(Str::random(5))->slug(),
             'email' => 'administrator@admin.com',
-            'password' => bcrypt('administrator')
+            'password' => bcrypt('123456'),
+            'disabled' => false,
         ]);
+        $address = new UserAddress();
+        $admin = new UserAdmin();
+        $user->user_address()->save($address);
+        $user->user_admin()->save($admin);
+        $user->assignRole('admin');
 
-        $role = Role::create(['name' => 'Admin']);
-        $permissions = Permission::pluck('id', 'id')->all();
-        $role->syncPermissions($permissions);
-        $user->assignRole([$role->id]);
     }
 }

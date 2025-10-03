@@ -1,228 +1,160 @@
 <?php
 
-use App\Models\Midtran;
-use App\Models\Websystem;
+use App\Livewire\Admin\Dashboard;
+use App\Livewire\Settings\Address;
+use App\Livewire\Settings\Profile;
 use Illuminate\Support\Facades\Auth;
+use App\Livewire\Settings\Appearance;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\RoleController;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\BrandController;
-use App\Http\Controllers\IsolirController;
-use App\Http\Controllers\PacketController;
-use App\Http\Controllers\RouterController;
-use App\Http\Controllers\ServerController;
-use App\Http\Controllers\UpdateController;
-use App\Http\Controllers\BillingController;
-use App\Http\Controllers\InstallController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\CustomerController;
-use App\Http\Controllers\DropdownController;
-use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\AutoIsolirController;
-use App\Http\Controllers\TestCommandController;
-use App\Http\Controllers\Midtran\OrderController;
-use App\Http\Controllers\TestConnectionController;
-use App\Http\Controllers\Mikrotik\SystemController;
-use App\Http\Controllers\Customer\PaymentController;
-use App\Http\Controllers\Mikrotik\MikrotikController;
-use App\Http\Controllers\Auth\CustomerLoginController;
-use App\Http\Controllers\Mikrotik\Ppp\SecretController;
-use App\Http\Controllers\PaymentGateway\MidtranController;
-use App\Http\Controllers\Midtran\PaymentCallbackController;
-use App\Http\Controllers\PaymentGateway\PaymentGatewayController;
-use App\Http\Controllers\Customer\ProfileController as CustomerProfileController;
-use App\Http\Controllers\ReceiptController;
-use App\Http\Controllers\BankController;
-use App\Http\Controllers\Mikrotik\Ppp\ProfileController as MikrotikProfileController;
-use App\Http\Controllers\WebsystemController;
-use App\Http\Controllers\ExportController;
-use App\Http\Controllers\Paket\PppProfileController;
-use App\Http\Controllers\WhatsappGatewayController;
-use App\Http\Controllers\WhatsappMessageController;
-use App\Http\Controllers\WhatsappNumberController;
-
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider and all of them will
-| be assigned to the "web" middleware group. Make something great!
-|
-*/
-
-//Silahkan dihapus setelah melakukan instalasi
-Route::get('install', [InstallController::class, 'install'])->name('install');
-Route::get('install/start', [InstallController::class, 'start'])->name('installStart');
-Route::get('install/seeder', [InstallController::class, 'seeder'])->name('installSeeder');
-Route::get('install/create/seeder', [InstallController::class, 'create_seeder'])->name('installCreateSeeder');
-Route::get('install/create', [InstallController::class, 'create_admin'])->name('installCreateAdmin');
-Route::post('install/store', [InstallController::class, 'store_admin'])->name('installStoreAdmin');
-Route::get('install/finish', [InstallController::class, 'finish'])->name('installFinish');
-//Batas akhir hapus setelah instalasi
+use App\Livewire\Settings\EditAccount;
+use App\Livewire\Settings\DeleteAccount;
 
 
-//Route::resource('test-command', TestCommandController::class);
-Route::get('/isolir', [IsolirController::class, 'index'])->name('isolir');
-Route::redirect('/', '/customer/login');
-Route::post('payments/midtrans-notification', [PaymentCallbackController::class, 'receive']);
-Route::group(['prefix' => 'customer', 'namespace' => 'Customer'], function () {
-    Route::group(['middleware' => 'guest'], function () {
-        Route::get('/login', [CustomerLoginController::class, 'login'])->name('customerLogin');
-        Route::post('/login', [CustomerLoginController::class, 'postLogin'])->name('customerLoginPost');
-    });
-    Route::group(['middleware' => 'customerauth'], function () {
-        Route::get('/', [CustomerProfileController::class, 'index'])->name('customer.dashboard');
-        Route::get('/profile', [CustomerProfileController::class, 'show'])->name('customer.profile');
-        Route::post('/logout', [CustomerLoginController::class, 'customerLogout'])->name('customerLogout');
-        Route::get('billings/payments', [PaymentController::class, 'index'])->name('customer.payment.index');
-        Route::get('billings/payments/{status}/show', [PaymentController::class, 'index'])->name('customer.payment.state');
-        Route::get('billings/payments/{billing:id}/view', [PaymentController::class, 'show'])->name('customer.payment.show');
-        Route::get('billings/orders', [OrderController::class, 'index'])->name('customer.order.index');
-        Route::get('billings/orders/{status}/show', [OrderController::class, 'index'])->name('customer.order.state');
-        Route::get('billings/orders/{order:id}/view', [OrderController::class, 'show'])->name('customer.order.show');
-        Route::post('billings/orders/{order:id}/update', [OrderController::class, 'update'])->name('customerOrder.update');
-        Route::get('billings/orders/{billing:id}/create', [OrderController::class, 'create'])->name('customer.order.create');
-    });
+Route::get('/', function () {
+
+    if (Auth::user()) {
+        if (Auth::user()->hasRole('admin') || Auth::user()->hasRole('technitian') || Auth::user()->hasRole('teller')) {
+            return redirect()->route('dashboard');
+        } else if (Auth::user()->hasRole('customer')) {
+            return redirect()->route('customer.dashboard');
+        }
+    } else {
+        if (env('APP_INSTALLED') === false) {
+            return redirect()->route('install');
+        }
+        return view('welcome');
+    }
+})->name('home');
+
+Route::get('install', App\Livewire\Install::class)->name('install');
+
+Route::get('pages/term-of-service', App\Livewire\Pages\TermOfService::class)->name('tos');
+Route::get('pages/privacy', App\Livewire\Pages\Privacy::class)->name('privacy');
+Route::get('pages/contact', App\Livewire\Pages\Contact::class)->name('contact');
+
+Route::webhooks('whatsapp/webhook', 'whatsapp-gateway');
+Route::webhooks('mikrotik/webhook', 'mikrotik');
+//Route::webhooks('tripay/response', 'tripay');
+Route::post('tripay/response', App\Http\Controllers\TripayController::class)->name('tripay');
+
+//Route::middleware(['auth', 'role:admin|technitian'])->group(function () {
+Route::middleware(['auth'])->group(function () {
+    Route::redirect('settings', 'settings/profile');
+    Route::get('settings/profile', Profile::class)->name('settings.profile');
+    Route::get('settings/address', Address::class)->name('settings.address');
+    Route::get('settings/appearance', Appearance::class)->name('settings.appearance');
+    Route::get('settings/account', EditAccount::class)->name('settings.account');
 });
 
-Route::group(['prefix' => 'cpanel'], function () {
-    Auth::routes([
-        'register' => false, // Register Routes...
-        'verify' => false, // Email Verification Routes...
-    ]);
-    Route::group(['middleware' => ['auth']], function () {
-        Route::get('/home', HomeController::class)->name('home');
-        Route::view('about', 'about')->name('about');
-        Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
-        Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
-        Route::post('/testcon', [TestConnectionController::class, 'testConn'])->name('test-con');
-        Route::post('server/cek-online', [TestConnectionController::class, 'checkOnline'])->name('check-online');
-        Route::get('/server/{mikrotik:slug}', [MikrotikController::class, 'show'])->name('mikrotiks.show');
-        Route::get('/server/{mikrotik:slug}/get-resource', [SystemController::class, 'routerResource'])->name('mikrotik.resources');
-        //=============================PPP SECRETS================================================================================
-        Route::get('/server/{mikrotik:slug}/ppp/secrets', [SecretController::class, 'index'])->name('ppp.secrets.index');
-        Route::get('/server/{mikrotik:slug}/ppp/secret/create', [SecretController::class, 'create'])->name('ppp.secret.create');
-        Route::post('/server/{mikrotik:slug}/ppp/secret/store', [SecretController::class, 'store'])->name('ppp.secret.store');
-        Route::put('/server/{mikrotik:slug}/ppp/secret/update', [SecretController::class, 'update'])->name('ppp.secret.update');
-        Route::post('/server/{mikrotik:slug}/ppp/secret/import', [SecretController::class, 'clone_secret'])->name('ppp.secret.clone');
-        Route::put('/server/{mikrotik:slug}/ppp/secret/enable', [SecretController::class, 'enable'])->name('ppp.secret.enable');
-        Route::put('/server/{mikrotik:slug}/ppp/secret/disable', [SecretController::class, 'disable'])->name('ppp.secret.disable');
-        Route::get('/server/{mikrotik:slug}/ppp/secret/edit', [SecretController::class, 'edit'])->name('ppp.secret.edit');
-        Route::delete('/server/{mikrotik:slug}/ppp/secret/delete', [SecretController::class, 'delete'])->name('ppp.secret.delete');
-        //=================================PPP Profiles==============================================================================
-        Route::get('/server/{mikrotik:slug}/ppp/profiles', [MikrotikProfileController::class, 'index'])->name('ppp.profiles.index');
-        Route::post('/server/{mikrotik:slug}/ppp/profiles/import', [MikrotikProfileController::class, 'clone_profile'])->name('ppp.profiles.clone');
-        //==================================New PPP Profiles====================================================
-        Route::resource('paket/ppp-profiles', PppProfileController::class);
-        //==================================Paket====================================================
-        Route::resource('packets', PacketController::class);
-        Route::get('/packets/{packet:slug}/delete', [PacketController::class, 'delete'])->name('paket.delete');
-        Route::put('/packets/{packet:slug}/disabled/true', [PacketController::class, 'disable'])->name('paket.disable');
-        Route::put('/packets/{packet:slug}/disabled/false', [PacketController::class, 'enable'])->name('paket.enable');
-        //========================ROUTE CUSTOMER===============================
-        Route::resource('customers', CustomerController::class);
-        Route::get('/customers/search', [PaymentController::class, 'index'])->name('customers.search');
-        Route::put('/customers/{customer:slug}/disabled/true', [CustomerController::class, 'disable'])->name('customers.disable');
-        Route::put('/customers/{customer:slug}/disabled/false', [CustomerController::class, 'enable'])->name('customers.enable');
-        Route::put('/customers/{customer:slug}/force-disabled/true', [CustomerController::class, 'forceDisable'])->name('customers.forceDisable');
-        Route::put('/customers/{customer:slug}/force-disabled/false', [CustomerController::class, 'forceEnable'])->name('customers.forceEnable');
-        Route::get('/customers/{status}/show', [CustomerController::class, 'showStatusCustomer'])->name('customers.show.status');
-        Route::get('/customers/{customer:slug}/delete', [CustomerController::class, 'delete'])->name('customers.delete');
-        Route::get('/customers/{customer:slug}/edit/ppp', [CustomerController::class, 'editPpp'])->name('customers.edit.ppp');
-        Route::patch('/customers/{customer:slug}/ppp/update', [CustomerController::class, 'updatePpp'])->name('customers.update.ppp');
-        Route::get('/customers/{customer:slug}/router/edit', [CustomerController::class, 'editRouter'])->name('customers.edit.router');
-        Route::patch('/customers/{customer:slug}/router/update', [CustomerController::class, 'updateRouter'])->name('customers.update.router');
-        Route::put('/customers/{customer:slug}/activation', [CustomerController::class, 'activation'])->name('customers.activation');
-        //========================ROUTE Billing===============================
-        Route::delete('billing/periode/{billingperiode:id}/destroy', [BillingController::class, 'destroyPeriode'])->name('billing.periode.destroy');
-        Route::get('billing/periode/{billingperiode:id}/delete', [BillingController::class, 'deletePeriode'])->name('billing.periode.delete');
-        Route::resource('billings', BillingController::class);
-        Route::resource('banks', BankController::class);
-        Route::put('/banks/{bank}/disabled/true', [BankController::class, 'disable'])->name('bank.disable');
-        Route::put('/banks/{bank}/disabled/false', [BankController::class, 'enable'])->name('bank.enable');
-        Route::resource('receipts', ReceiptController::class);
-        Route::get('receipt/{receipt}/print/', [ReceiptController::class, 'print'])->name('receipts.print');
-        Route::get('billings/create/one', [BillingController::class, 'create_one'])->name('billings.create.one');
-        Route::post('billings/store/one', [BillingController::class, 'store_one'])->name('billings.store.one');
-        Route::patch('billings/{billing:slug}/payment', [BillingController::class, 'payment'])->name('billings.payment');
-        Route::get('billings/{billing:slug}/paylater', [BillingController::class, 'paylater'])->name('billings.paylater');
-        Route::get('billings/{billing:slug}/transfer', [BillingController::class, 'transfer'])->name('billings.transfer');
-        Route::patch('billings/{billing:slug}/post_paylater', [BillingController::class, 'post_paylater'])->name('billings.postPaylater');
-        Route::patch('billings/{billing:slug}/unpayment', [BillingController::class, 'unpayment'])->name('billings.unpayment');
-        Route::get('/server/{mikrotik:slug}/time', [SystemController::class, 'getTimeRouter'])->name('mikrotik.time');
-        Route::get('/server/{mikrotik:slug}/ppp/secret/get-all-ppp-secrets', [SecretController::class, 'getCountPppSecrets'])->name('get.ppp.secrets');
-        Route::get('/server/{mikrotik:slug}/ppp/secret/get-all-ppp-secrets-active', [SecretController::class, 'getCountPppSecretsActive'])->name('get.ppp.active');
-        Route::get('/server/{mikrotik:slug}/ppp/secret/get-active-byName', [CustomerController::class, 'getPppSecretsActiveByName'])->name('get.ppp.active.byName');
-        Route::get('/server/traffic/{mikrotik:slug}/get-monitoring', [SystemController::class, 'mikrotikTrafficInterface'])->name('mikrotik.traffic_interface');
+Route::middleware(['auth', 'role:admin|technitian'])->group(function () {
+    Route::get('update', App\Livewire\Update::class)->name('update');
+});
 
-        Route::get('settings/autoisolirs/{autoisolir:id}/nat', [AutoisolirController::class, 'edit_nat'])->name('autoisolir.nat.setting');
-        Route::patch('settings/autoisolirs/{autoisolir:id}/nat/update', [AutoisolirController::class, 'update_nat'])->name('autoisolir.updateNat.setting');
-        Route::patch('settings/customers/activation', [CustomerController::class, 'activation_all_customer'])->name('customers.all.activation');
-        Route::get('settings/exports', [ExportController::class, 'index'])->name('export.index');
-        Route::post('settings/exports', [ExportController::class, 'exportToRouter'])->name('export.post');
-        Route::resource('settings/roles', RoleController::class);
-        Route::resource('settings/users', UserController::class);
-        Route::get('settings/users{user:id}/delete', [UserController::class, 'delete'])->name('users.delete');
-        Route::put('settings/users/{user:id}/disabled/true', [UserController::class, 'disable'])->name('user.disable');
-        Route::put('settings/users/{user:id}/disabled/false', [UserController::class, 'enable'])->name('user.enable');
-        Route::resource('settings/servers', ServerController::class);
-        Route::resource('settings/routers', RouterController::class);
-        Route::get('settings/routers/{router:id}/delete', [RouterController::class, 'delete'])->name('router.delete');
-        Route::resource('settings/router/brand', BrandController::class);
-        Route::get('settings/router/brand/{brand:id}/delete', [BrandController::class, 'delete'])->name('brand.delete');
-        //Payment Gateway
-        Route::get('settings/payment-gateway', [PaymentGatewayController::class, 'index'])->name('paymentgateway.index');
-        Route::get('settings/payment-gateway/{paymentGateway:slug}', [PaymentGatewayController::class, 'edit'])->name('paymentgateway.edit');
-        Route::get('settings/payment-gateway/1/{midtran:slug}', [MidtranController::class, 'edit'])->name('paymentgateway.midtran.edit');
-        Route::patch('settings/payment-gateway/1/{midtran:slug}/update', [MidtranController::class, 'update'])->name('paymentgateway.midtran.update');
-        //Web Systems
-        Route::patch('settings/{webSystem:slug}/payment-gateway', [WebsystemController::class, 'update_paymentgateway'])->name('websystem.updatepaymentgateway');
-        Route::get('settings/{webSystem:slug}/edit', [WebsystemController::class, 'general'])->name('websystem.edit');
-        Route::get('settings/{webSystem:slug}/customers', [WebsystemController::class, 'customer'])->name('websystem.customer');
-        Route::patch('settings/{webSystem:slug}/customers/update', [WebsystemController::class, 'update_customer'])->name('websystem.update.customer');
-        Route::patch('settings/{webSystem:slug}/update', [WebsystemController::class, 'update_general'])->name('websystem.update');
-        Route::get('settings/update/start', [UpdateController::class, 'updated'])->name('settings.update.start');
-        Route::get('settings/update', [UpdateController::class, 'index'])->name('settings.update.index');
-        Route::get('settings/update/optimize', [UpdateController::class, 'optimize'])->name('settings.update.optimize');
-        Route::get('/server/{server:slug}/delete', [ServerController::class, 'delete'])->name('servers.delete');
-        Route::put('/server/{server:slug}/disabled/true', [ServerController::class, 'disable'])->name('servers.disable');
-        Route::put('/server/{server:slug}/disabled/false', [ServerController::class, 'enable'])->name('servers.enable');
+Route::middleware(['auth', 'role:admin|technitian', 'appIsntalled', 'checkVersion'])->group(function () {
+    Route::get('dashboard', Dashboard::class)->name('dashboard');
+    Route::get('settings/delete-account', DeleteAccount::class)->name('settings.deleteAccount');
 
-        Route::resource('settings/autoisolir', AutoIsolirController::class);
-        //   Route::get('/settings/autoisolir/create/ip-static', [AutoIsolirController::class, 'create_ip_static_isolir'])->name('autoisolir.create_ipstatic');
-        //  Route::post('/settings/autoisolir/store-ip-static', [AutoIsolirController::class, 'store_ipstatic'])->name('autoisolir.store_ipstatic');
-        Route::put('/autoisolir/{autoisolir:id}/disabled/true', [AutoIsolirController::class, 'disable'])->name('autoisolir.disable');
-        Route::put('/autoisolir/{autoisolir:id}/disabled/false', [AutoIsolirController::class, 'enable'])->name('autoisolir.enable');
-        Route::put('/autoisolir/{autoisolir:id}/force-disabled', [AutoIsolirController::class, 'force_disable'])->name('autoisolir.force_disable');
+    Route::get('customers', App\Livewire\Admin\Customers\CustomersManagement::class)->name('customers.management');
+    Route::get('deleted-customers', App\Livewire\Admin\Customers\DeletedCustomersManagement::class)->name('deletedCustomers.management');
+    Route::get('customers-paket', App\Livewire\Admin\Customers\CustomerPaketManagement::class)->name('customers.paket.management');
+    Route::get('deleted-customer-pakets', App\Livewire\Admin\Customers\DeletedCustomerPaketManagement::class)->name('deletedCustomers.paket.management');
+    Route::get('/customer/{user}/show', App\Livewire\Admin\Customers\ShowCustomer::class)->name('customer.show');
+    Route::get('/customer/{user}/show-billing', App\Livewire\Admin\Customers\ShowBillingCustomer::class)->name('customer.billing');
+    Route::get('pakets', App\Livewire\Admin\Pakets\PaketList::class)->name('pakets.management');
+    Route::get('profile', [App\Livewire\Admin\Pakets\ProfileList::class, '__invoke'])->name('pakets.profile.management');
 
-        //Whatsapp Gateway
-        Route::get('settings/whatsappgateway', [WhatsappGatewayController::class, 'index'])->name('whatsappgateway.index');
-        Route::get('settings/whatsappgateway/{whatsappgateway}/edit_number', [WhatsappGatewayController::class, 'edit_number'])->name('whatsappgateway.edit_number');
-        Route::get('settings/whatsappgateway/{whatsappgateway}/edit_gateway', [WhatsappGatewayController::class, 'edit_gateway'])->name('whatsappgateway.edit_gateway');
-        Route::patch('settings/whatsappgateway/{whatsappgateway}/test_gateway', [WhatsappGatewayController::class, 'test_gateway'])->name('whatsappgateway.test_gateway');
-        Route::patch('settings/whatsappgateway/{whatsappgateway}/update_number', [WhatsappGatewayController::class, 'update_number'])->name('whatsappgateway.update_number');
-        Route::patch('settings/whatsappgateway/{whatsappgateway}/update_gateway', [WhatsappGatewayController::class, 'update_gateway'])->name('whatsappgateway.update_gateway');
-        Route::resource('settings/whatsappnumber', WhatsappNumberController::class);
-        Route::put('settings/whatsappnumber/{whatsappnumber}/disabled', [WhatsappNumberController::class, 'disable_number'])->name('whatsappnumber.disable');
-        Route::get('settings/whatsappnumber/{whatsappnumber}/delete', [WhatsappNumberController::class, 'delete'])->name('whatsappnumber.delete');
-        Route::resource('settings/whatsappmessage', WhatsappMessageController::class);
-        Route::put('settings/whatsappmessage/{whatsappmessage}/disabled', [WhatsappMessageController::class, 'disable_message'])->name('whatsappmessage.disable');
-        Route::get('settings/whatsappmessage/{whatsappmessage}/delete', [WhatsappMessageController::class, 'delete'])->name('whatsappmessage.delete');
+    Route::get('billings', App\Livewire\Admin\Billings\BillingManagement::class)->name('billings.management');
+
+    Route::get('managements/mikrotiks', App\Livewire\Admin\Mikrotiks\MikrotiksManagement::class)->name('managements.mikrotiks');
+    Route::get('managements/users', App\Livewire\Admin\Users\UsersManagement::class)->name('managements.users');
+    Route::get('managements/roles', App\Livewire\Admin\Roles\RolesManagement::class)->name('managements.roles');
+
+    //View Mikrotik Route
+    Route::get('managements/whatsapp-gateway', App\Livewire\Admin\WhatsappGateway\WhatsappGatewayManagement::class)->name('managements.whatsapp_gateway');
+    Route::get('managements/whatsapp/number', App\Livewire\Admin\WhatsappGateway\Device::class)->name('managements.whatsapp.number');
+    Route::get('managements/whatsapp/message-histories', App\Livewire\Admin\WhatsappGateway\MessageHistories::class)->name('managements.whatsapp.messageHistories');
+    Route::get('managements/whatsapp/notification-message', App\Livewire\Admin\WhatsappGateway\NotificationMessageController::class)->name('managements.whatsapp.notificationMessage');
+    Route::get('managements/whatsapp/boot-message', App\Livewire\Admin\WhatsappGateway\BootMessageController::class)->name('managements.whatsapp.bootMessage');
+    Route::get('managements/whatsapp/invoices', App\Livewire\Admin\WhatsappGateway\InvoiceManagement::class)->name('managements.whatsapp.invoice');
+
+    Route::get('managements/general', App\Livewire\Admin\Settings\General::class)->name('managements.websystem');
+
+    Route::get('managements/autoisolir', App\Livewire\Admin\Settings\AutoIsolir::class)->name('managements.autoisolirs');
+    Route::get('managements/wan-monitoring', App\Livewire\Admin\Settings\WanMonitoring::class)->name('managements.wanMonitorings');
+    Route::get('managements/webhook-monitoring', App\Livewire\Admin\Settings\WebhookMonitoring::class)->name('managements.webhookMonitorings');
+
+    Route::name('managements.mikrotik.')->prefix('mikrotik')->group(function () {
+        Route::get('{mikrotik}', App\Livewire\Admin\Mikrotiks\View\MikrotikDashboard::class)->name('dashboard');
+        Route::get('{mikrotik}/profiles', App\Livewire\Admin\Mikrotiks\View\MikrotikProfiles::class)->name('profiles');
+        Route::get('{mikrotik}/secrets', App\Livewire\Admin\Mikrotiks\View\MikrotikUserSecrets::class)->name('secrets');
+        Route::get('{mikrotik}/pakets', App\Livewire\Admin\Mikrotiks\View\MikrotikPakets::class)->name('pakets');
+        Route::get('{mikrotik}/customer', App\Livewire\Admin\Mikrotiks\View\MikrotikCustomer::class)->name('customers');
+        Route::get('{mikrotik}/wan-monitoring', App\Livewire\Admin\Mikrotiks\View\WanMonitoring::class)->name('wanmonitoring');
+        Route::get('{mikrotik}/user-monitoring', App\Livewire\Admin\Mikrotiks\View\MikrotikUserMonitoring::class)->name('usermonitoring');
+    });
+    Route::get('hotspots', App\Livewire\Admin\Hotspots\HotspotManagement::class)->name('managements.hotspots');
+    Route::get('managements/payment-gateway', App\Livewire\Admin\Settings\PaymentGatewayManagement::class)->name('managements.paymentgateways');
+
+    Route::get('managements/banks', App\Livewire\Admin\Settings\Banks\BankManagement::class)->name('managements.banks');
+
+    Route::name('helps.')->prefix('helps')->group(function () {
+        Route::get('home', App\Livewire\Admin\Help\Index::class)->name('home');
+        Route::get('general-setting', App\Livewire\Admin\Help\WebSystem\GeneralSetting::class)->name('generalSetting');
+        Route::get('development', App\Livewire\Admin\Help\Development::class)->name('development');
+        Route::name('servers.')->prefix('servers')->group(function () {
+            Route::get('mikrotik', App\Livewire\Admin\Help\Servers\Mikrotik::class)->name('mikrotik');
+            Route::get('add-mikrotik', App\Livewire\Admin\Help\Servers\AddMikrotik::class)->name('addMikrotik');
+            Route::get('edit-mikrotik', App\Livewire\Admin\Help\Servers\EditMikrotik::class)->name('editMikrotik');
+            Route::get('delete-mikrotik', App\Livewire\Admin\Help\Servers\DeleteMikrotik::class)->name('deleteMikrotik');
+            Route::get('import-customer', App\Livewire\Admin\Help\Servers\ImportCustomer::class)->name('importCustomer');
+            Route::get('import-profile', App\Livewire\Admin\Help\Servers\ImportProfile::class)->name('importProfile');
+        });
+        Route::name('customers.')->prefix('customers')->group(function () {
+            Route::get('customer', App\Livewire\Admin\Help\Customers\Customer::class)->name('customer');
+            Route::get('add', App\Livewire\Admin\Help\Customers\AddCustomer::class)->name('add');
+            Route::name('pakets.')->prefix('pakets')->group(function () {
+                Route::get('paket', App\Livewire\Admin\Help\Customers\CustomerPakets\Paket::class)->name('paket');
+                Route::get('add', App\Livewire\Admin\Help\Customers\CustomerPakets\AddCustomerPaket::class)->name('add');
+                Route::get('edit', App\Livewire\Admin\Help\Customers\CustomerPakets\EditCustomerPaket::class)->name('edit');
+                Route::get('delete', App\Livewire\Admin\Help\Customers\CustomerPakets\DeleteCustomerPaket::class)->name('delete');
+            });
+        });
+
+        Route::name('whatsapps.')->prefix('whatsapp-gateway')->group(function () {
+            Route::get('register', App\Livewire\Admin\Help\WhatsappGateway\Register::class)->name('register');
+            Route::get('general-config', App\Livewire\Admin\Help\WhatsappGateway\GeneralConfiguration::class)->name('generalConfig');
+            Route::get('add-device', App\Livewire\Admin\Help\WhatsappGateway\AddDevice::class)->name('addDevice');
+            Route::get('delete-device', App\Livewire\Admin\Help\WhatsappGateway\DeleteDevice::class)->name('deleteDevice');
+            Route::get('scan-device', App\Livewire\Admin\Help\WhatsappGateway\ScanDevice::class)->name('scanDevice');
+            Route::get('notification-message', App\Livewire\Admin\Help\WhatsappGateway\NotificationMessage::class)->name('notificationMessage');
+            Route::get('edit-notification-message', App\Livewire\Admin\Help\WhatsappGateway\EditNotificationMessage::class)->name('editNotificationMessage');
+            Route::get('payment-notification-message', App\Livewire\Admin\Help\WhatsappGateway\PaymentNotificationMessage::class)->name('paymentNotificationMessage');
+            Route::get('unpayment-notification-message', App\Livewire\Admin\Help\WhatsappGateway\UnpaymentNotificationMessage::class)->name('unpaymentNotificationMessage');
+            Route::get('paylater-notification-message', App\Livewire\Admin\Help\WhatsappGateway\PaylaterNotificationMessage::class)->name('paylaterNotificationMessage');
+            Route::get('warning-bill-notification-message', App\Livewire\Admin\Help\WhatsappGateway\WarningBillNotificationMessage::class)->name('warningBillNotificationMessage');
+            Route::get('deadline-bill-notification-message', App\Livewire\Admin\Help\WhatsappGateway\DeadlineBillNotificationMessage::class)->name('deadlineBillNotificationMessage');
+            Route::get('isolir-notification-message', App\Livewire\Admin\Help\WhatsappGateway\IsolirNotificationMessage::class)->name('isolirNotificationMessage');
+            Route::get('keyword-message', App\Livewire\Admin\Help\WhatsappGateway\KeywordMessage::class)->name('keywordMessage');
+            Route::get('payment', App\Livewire\Admin\Help\WhatsappGateway\Payment::class)->name('payment');
+            Route::get('subscription', App\Livewire\Admin\Help\WhatsappGateway\Subscription::class)->name('subscription');
+        });
+
+        Route::name('paymentgateways.')->prefix('payment-gateway')->group(function () {
+            Route::get('midtrans', App\Livewire\Admin\Help\PaymentGateway\Midtrans::class)->name('midtrans');
+            Route::get('tripay', App\Livewire\Admin\Help\PaymentGateway\Tripay::class)->name('tripay');
+        });
     });
 });
 
-Route::group(['middleware' => ['auth']], function () {
-    Route::post('api/fetch-pakets', [DropdownController::class, 'fetchPaket'])->name('fetch.paket');
-    Route::post('api/fetch-profiles', [DropdownController::class, 'fetchProfile']);
-    // Route::post('api/fetch-addresslist', [DropdownController::class, 'fetchAddressList']);
-    Route::post('api/fetch-parent-queues', [DropdownController::class, 'fetchParentQueue']);
-    Route::post('api/fetch-queue-types', [DropdownController::class, 'fetchQueueType']);
-    Route::post('api/fetch-scripts', [DropdownController::class, 'fetchScript']);
-    Route::post('api/fetch-schedules', [DropdownController::class, 'fetchSchedule']);
-    Route::post('api/fetch-type-routers', [DropdownController::class, 'fetchTypeRouter']);
-    Route::post('api/fetch-account-bank', [DropdownController::class, 'fetchAccountBank'])->name('fetch.account.bank');
-    Route::post('api/fetch-interfaces', [DropdownController::class, 'fetchInterface'])->name('fetch.interface');
+Route::middleware(['auth', 'role:customer'])->name('customer.')->prefix('customer')->group(function () {
+    Route::get('dashboard', App\Livewire\Customer\Dashboard::class)->name('dashboard');
+    Route::get('payment-management', App\Livewire\Customer\Billing\PaymentManagement::class)->name('paymentmanagement');
+
+    Route::get('subscription-management', App\Livewire\Customer\Subscription\SubscriptionManagement::class)->name('subscriptionmanagement');
 });
+
+
+//Customer Route
+//Route::middleware(['auth'])->name('customer.')->prefix('customer')->group(function () {});
+
+require __DIR__ . '/auth.php';

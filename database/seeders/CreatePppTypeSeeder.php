@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\PppType;
+use App\Models\Pakets\PppType;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;

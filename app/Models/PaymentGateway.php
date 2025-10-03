@@ -2,15 +2,43 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class PaymentGateway extends Model
 {
-    use HasFactory;
     public $guarded = [];
-    public function getRouteKeyName(): string
+
+
+
+    public function isActive()
     {
-        return 'slug';
+        return $this->is_active;
     }
+
+    public function setActive()
+    {
+        $this->is_active = true;
+        $this->save();
+    }
+    public function setNonActive()
+    {
+        $this->is_active = false;
+        $this->save();
+    }
+    public function active($paymentGateway)
+    {
+        return PaymentGateway::whereValue($paymentGateway)->first()->isActive;
+    }
+
+    public function disable()
+    {
+        $this->is_active = false;
+        $this->save();
+    }
+
+   // public function methode($value)
+   // {
+   //     $this->methode = $value;
+   //     $this->save();
+   // }
 }
